@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL PPA 统一指南（开发 + 审查）</title>
+<style>
+body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+       max-width: 900px; margin: 2rem auto; padding: 0 1.2rem; color: #1f2328;
+       line-height: 1.65; font-size: 16px; }
+h1,h2,h3,h4 { line-height: 1.3; color: #111827; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid #d0d7de; padding-bottom: .4rem; }
+h2 { font-size: 1.45rem; border-bottom: 1px solid #e1e4e8; padding-bottom: .3rem; margin-top: 2rem;}
+h3 { font-size: 1.2rem; margin-top: 1.6rem; }
+h4 { font-size: 1.05rem; }
+a { color: #0969da; text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+       background: #eff1f3; padding: .12em .35em; border-radius: 4px; font-size: .9em; }
+pre { background: #f6f8fa; padding: .9rem 1rem; border-radius: 6px; overflow-x: auto;
+      border: 1px solid #e1e4e8; }
+pre code { background: none; padding: 0; font-size: .88em; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .94em; }
+th, td { border: 1px solid #d0d7de; padding: .5rem .7rem; text-align: left; vertical-align: top; }
+th { background: #f6f8fa; font-weight: 600; }
+tr:nth-child(even) td { background: #fbfcfd; }
+blockquote { border-left: 4px solid #d0d7de; margin: 1rem 0; padding: .3rem 1rem;
+             color: #57606a; background: #f6f8fa; }
+hr { border: none; border-top: 1px solid #e1e4e8; margin: 1.6rem 0; }
+ul, ol { padding-left: 1.6rem; }
+li { margin: .25rem 0; }
+nav.toc { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px;
+          padding: .8rem 1.2rem; margin: 1.4rem 0 2rem; }
+nav.toc h2 { margin-top: 0; font-size: 1.15rem; border: none; }
+nav.toc ul { list-style: none; padding-left: 0; }
+nav.toc li { margin: .2rem 0; }
+</style>
+</head>
+<body>
+<h2 id="rtl-ppa-统一指南开发--审查">RTL PPA 统一指南（开发 + 审查）</h2>
+<nav class="toc"><h2>目录</h2><ul><li style="margin-left:0.0rem"><a href="#rtl-ppa-统一指南开发--审查">RTL PPA 统一指南（开发 + 审查）</a></li><li style="margin-left:1.2rem"><a href="#0-总原则">0. 总原则</a></li><li style="margin-left:1.2rem"><a href="#1-时序-performancep0">1. 时序 Performance（P0）</a></li><li style="margin-left:2.4rem"><a href="#11-关键路径">1.1 关键路径</a></li><li style="margin-left:2.4rem"><a href="#12-流水线">1.2 流水线</a></li><li style="margin-left:2.4rem"><a href="#13-时钟约束">1.3 时钟约束</a></li><li style="margin-left:1.2rem"><a href="#2-功耗-powerp1">2. 功耗 Power（P1）</a></li><li style="margin-left:2.4rem"><a href="#21-时钟门控强制">2.1 时钟门控（强制）</a></li><li style="margin-left:2.4rem"><a href="#22-操作数隔离推荐">2.2 操作数隔离（推荐）</a></li><li style="margin-left:2.4rem"><a href="#23-毛刺抑制">2.3 毛刺抑制</a></li><li style="margin-left:1.2rem"><a href="#3-面积-areap2">3. 面积 Area（P2）</a></li><li style="margin-left:2.4rem"><a href="#31-资源共享">3.1 资源共享</a></li><li style="margin-left:2.4rem"><a href="#32-位宽约束">3.2 位宽约束</a></li><li style="margin-left:2.4rem"><a href="#33-存储资源">3.3 存储资源</a></li><li style="margin-left:1.2rem"><a href="#4-复位与时钟规范">4. 复位与时钟规范</a></li><li style="margin-left:2.4rem"><a href="#41-复位">4.1 复位</a></li><li style="margin-left:2.4rem"><a href="#42-cdc">4.2 CDC</a></li><li style="margin-left:1.2rem"><a href="#5-fsm-编码">5. FSM 编码</a></li><li style="margin-left:1.2rem"><a href="#6-数据路径规范">6. 数据路径规范</a></li><li style="margin-left:2.4rem"><a href="#61-注释">6.1 注释</a></li><li style="margin-left:2.4rem"><a href="#62-饱合与舍入">6.2 饱合与舍入</a></li><li style="margin-left:1.2rem"><a href="#7-代码审查清单逐项打勾">7. 代码审查清单（逐项打勾）</a></li><li style="margin-left:1.2rem"><a href="#8-量化门限速查审查优化判定用">8. 量化门限速查（审查/优化判定用）</a></li><li style="margin-left:1.2rem"><a href="#9-拒绝集reject-set审查与优化共用">9. 拒绝集（Reject Set，审查与优化共用）</a></li><li style="margin-left:1.2rem"><a href="#10-输出与告知规范">10. 输出与告知规范</a></li><li style="margin-left:1.2rem"><a href="#来源映射">来源映射</a></li></ul></nav>
+<blockquote>合并自 <code>feedback_ppa_rules.md</code>（定性编码规范 + 审查清单）与<br><code>ppa-optimizer-dc-policy</code>（量化门限 + timing-first 启发式）。<br>一份文档同时服务于<strong>写 RTL</strong>（按维度约束自己）和<strong>审 RTL</strong>（按门限判定他人）。<br>每条规则标注 <code>[写]</code>（开发期遵守）或 <code>[审]</code>（审查期检查）或 <code>[门限]</code>（可量化判定）。</blockquote>
+<hr>
+<h3 id="0-总原则">0. 总原则</h3>
+<ol><li><strong>功能正确性优先于一切 PPA</strong> — <code>assert</code>/<code>lint</code>/<code>sim</code> 必须全通过，禁止为 PPA 牺牲正确性。<code>[审]</code></li><li><strong>优先级 P0 时序 &gt; P1 功耗 &gt; P2 面积</strong> — 不可妥协项见下表。<code>[写][审]</code></li></ol>
+<table><thead><tr><th>维度</th><th>优先级</th><th>不可妥协</th></tr></thead><tbody><tr><td>功能正确性</td><td>必须满足</td><td><code>assert</code>/<code>lint</code>/<code>sim</code> 全通过</td></tr><tr><td>时序 Performance</td><td><strong>P0</strong></td><td>setup/hold 在约束内；时序不收敛 = 芯片不工作</td></tr><tr><td>功耗 Power</td><td><strong>P1</strong></td><td>移动/AI/边缘/IoT 优先；有线/服务器可适当降低</td></tr><tr><td>面积 Area</td><td><strong>P2</strong></td><td>满足 P0/P1 后再优化，不追求极限密度</td></tr></tbody></table>
+<ol><li><strong>Timing-first</strong> — EDA 工具（DC <code>compile_ultra -retime -gate_clock</code>）已做穷举搜索；人工/LLM RTL 改动只在工具触达不到处增值：漏掉的 clock gating、可流水线化的关键路径、空闲算术块的 operand isolation。<code>[写]</code></li><li><strong>默认权重</strong>（用于加权 Δ 与优化决策）：<code>timing 0.7 / power 0.2 / area 0.1</code>，归一化到 1.0。<code>[门限]</code></li></ol>
+<hr>
+<h3 id="1-时序-performancep0">1. 时序 Performance（P0）</h3>
+<h4 id="11-关键路径">1.1 关键路径</h4>
+<ul><li>组合逻辑深度超过 <strong>15~20 级门延迟</strong>（~1ns @ 先进工艺）必须拆分。<code>[写][门限]</code></li><li>长 <code>if-else</code>/<code>case</code> 链超过 <strong>8 级</strong> 优先编码为优先级编码器或平衡 MUX 树。<code>[写][门限]</code></li><li><code>case</code> 默认加 <code>default</code>（避免隐式锁存 + 不定态传播）。<code>[写][审]</code></li><li><strong>[门限·DC]</strong> logic levels &gt; 12 @ 100 MHz → 寄存器重平衡（retiming）。<code>[审]</code></li><li><strong>[门限·DC]</strong> 任何 patch 使 WNS 恶化超过 <strong>20 ps</strong>（Δ_wns &lt; −0.02 ns）→ 拒绝/回滚。<code>[审]</code></li></ul>
+<h4 id="12-流水线">1.2 流水线</h4>
+<ul><li>乘法器/加法器/移位器之间插至少 <strong>1 级寄存器</strong>（紧耦合算术链除外）。<code>[写]</code></li><li>流水线级数在模块头注释标注 <code>// Pipeline: N stages</code>。<code>[写][审]</code></li><li>不同数据路径流水线深度必须<strong>平衡</strong>（balanced），防数据错位。<code>[写][审]</code></li></ul>
+<h4 id="13-时钟约束">1.3 时钟约束</h4>
+<ul><li>每个模块声明目标频率 <code>// Target: clk @ F MHz</code>。<code>[写][审]</code></li><li>多时钟域每条 CDC 路径标注 <code>// CDC: src_clk → dst_clk, sync_depth=N</code>。<code>[写][审]</code></li></ul>
+<hr>
+<h3 id="2-功耗-powerp1">2. 功耗 Power（P1）</h3>
+<h4 id="21-时钟门控强制">2.1 时钟门控（强制）</h4>
+<ul><li>所有<strong>可空闲</strong>模块必须实现 clock gating，不可仅用寄存器使能替代。<code>[写][审]</code></li><li>门控时钟由 CRM 统一管理，禁止模块内部自建门控单元。<code>[写][审]</code></li><li>使能信号命名 <code>*_clken</code>（如 <code>phy_clken</code>）。<code>[写][审]</code></li><li><strong>[门限·DC]</strong> clock gating efficiency 目标 <strong>80% → 90%+</strong>；识别无 enable 的 <code>always_ff</code> 寄存器组，补 DC 无法自动推断的使能条件。<code>[审]</code></li></ul>
+<h4 id="22-操作数隔离推荐">2.2 操作数隔离（推荐）</h4>
+<ul><li>乘法器/DSP 空闲时输入操作数强制置零（阻无用翻转传播）。<code>[写]</code></li><li>大位宽加法器（&gt;32-bit）空闲时隔离输入。<code>[写][门限]</code></li><li><strong>[门限·DC]</strong> operand isolation 只在 timing slack 不变时接受；目标：idle cycles &gt; 50% 的乘除器。<code>[审]</code></li></ul>
+<h4 id="23-毛刺抑制">2.3 毛刺抑制</h4>
+<ul><li>禁止组合逻辑反馈环（综合报 <code>combinational loop</code>）。<code>[写][审]</code></li><li>跨域信号必须同步后再用，防亚稳态毛刺传入数据路径。<code>[写][审]</code></li><li>FSM 未用状态必须安全跳转（default → IDLE），禁止悬空。<code>[写][审]</code></li></ul>
+<hr>
+<h3 id="3-面积-areap2">3. 面积 Area（P2）</h3>
+<h4 id="31-资源共享">3.1 资源共享</h4>
+<ul><li>多路相同运算（乘/加）不同时刻使用 → 优先<strong>时分复用</strong>而非多实例。<code>[写]</code></li><li>例外：时序关键路径上的运算允许独立实例化换性能。<code>[写]</code></li><li><strong>[门限·DC]</strong> resource sharing 只在 timing slack 不变时接受；目标：重复算子实例。<code>[审]</code></li></ul>
+<h4 id="32-位宽约束">3.2 位宽约束</h4>
+<ul><li>所有 <code>wire</code>/<code>reg</code> 声明<strong>精确位宽</strong>，禁止过宽通用位宽。<code>[写][审]</code></li><li>常量用 <code>localparam</code> 而非 <code>define</code>。<code>[写][审]</code></li><li>多级运算中间结果位宽逐步截断（Round/Sat），禁止无意义高位扩展。<code>[写][审]</code></li></ul>
+<h4 id="33-存储资源">3.3 存储资源</h4>
+<ul><li>FIFO 深度 &gt; <strong>64</strong> → SRAM 宏而非寄存器阵列。<code>[写][门限]</code></li><li>寄存器阵列 &gt; <strong>256-bit</strong> 总量 → 评估 SRAM 替代。<code>[写][门限]</code></li><li>延迟线：深度 ≤16 用寄存器链，&gt;16 用 SRAM + 地址管理。<code>[写][门限]</code></li></ul>
+<hr>
+<h3 id="4-复位与时钟规范">4. 复位与时钟规范</h3>
+<h4 id="41-复位">4.1 复位</h4>
+<ul><li>默认<strong>异步复位、同步释放</strong>（<code>always @(posedge clk or negedge rst_n)</code>）。<code>[写]</code></li><li>低有效 <code>rst_n</code>/<code>nPhyRst</code>；高有效须注释 <code>// active high</code>。<code>[写][审]</code></li><li>每个时钟域<strong>独立</strong>复位信号，禁止跨域共享。<code>[写][审]</code></li></ul>
+<h4 id="42-cdc">4.2 CDC</h4>
+<ul><li>单 bit 控制信号 → 两级同步器（<code>ClkSyncSimple</code> / <code>reg [1:0] sync_ff</code>）。<code>[写][门限]</code></li><li>多 bit 数据总线 → 异步 FIFO 或握手（<code>ClkSyncPulse</code>）。<code>[写]</code></li><li>CDC 路径注释说明同步方案与深度。<code>[写][审]</code></li><li>CDC 信号必须在下游第一级寄存器采样，<strong>禁止</strong>在组合逻辑中直接使用。<code>[写][审]</code></li></ul>
+<hr>
+<h3 id="5-fsm-编码">5. FSM 编码</h3>
+<table><thead><tr><th>状态数</th><th>推荐编码</th><th>原因</th></tr></thead><tbody><tr><td>2~4</td><td>二进制</td><td>面积最小</td></tr><tr><td>5~8</td><td>二进制 / one-hot</td><td>按团队习惯</td></tr><tr><td>9+</td><td>one-hot</td><td>次态逻辑简单，时序优</td></tr></tbody></table>
+<ul><li><code>default</code> 必须安全跳转到 IDLE。<code>[写][审]</code></li></ul>
+<hr>
+<h3 id="6-数据路径规范">6. 数据路径规范</h3>
+<h4 id="61-注释">6.1 注释</h4>
+<ul><li><code>// Latency: N cycles</code> — 本模块引入延迟。<code>[写][审]</code></li><li><code>// Width: M-bit, Q format: QX.Y</code> — 定点格式。<code>[写][审]</code></li><li><code>// Throughput: 1 sample/cycle</code> 或 <code>1 sample/N cycles</code>。<code>[写][审]</code></li></ul>
+<h4 id="62-饱合与舍入">6.2 饱合与舍入</h4>
+<ul><li>位宽缩减必须用 <code>SatSigned</code>/<code>SatSymSigned</code> + <code>Round</code>（项目 DSP 库标准组件）。<code>[写][审]</code></li><li>禁止直接截位 <code>data[N-1:M]</code> 而不加注释说明理由。<code>[写][审]</code></li><li>Round 默认四舍五入；截断须注释原因。<code>[写][审]</code></li></ul>
+<hr>
+<h3 id="7-代码审查清单逐项打勾">7. 代码审查清单（逐项打勾）</h3>
+<pre><code>□ 时钟域:  所有时钟来自 CRM？是否有门控时钟？是否有自建门控单元？
+□ 复位域:  每个模块复位信号是否与其时钟域匹配？是否跨域共享复位？
+□ CDC:     跨域信号是否同步？同步深度 ≥2？是否在组合逻辑中误用 CDC 信号？
+□ 时序:    关键路径组合深度 ≤20 级门？logic levels ≤12 @100MHz？
+           if-else/case 链 ≤8 级？case 有 default？
+□ 流水线:  数据路径延迟是否平衡？关键路径是否拆分？流水线级数是否注释？
+□ 位宽:    所有信号位宽精确？中间结果有溢出风险？是否有无意义高位扩展？
+□ 锁存器:  所有条件分支完整赋值？（避免 latch 推断）
+□ 空闲态:  模块空闲时是否 clock gating？(*_clken 信号)
+           gating efficiency 是否 ≥80%（目标 90%+）？
+□ 算术:    空闲乘法器/DSP 是否 operand isolation？重复算子是否可共享？
+           大位宽加法器(&gt;32b)空闲是否隔离？
+□ 存储:    FIFO&gt;64 / 寄存器阵&gt;256b 是否用 SRAM？延迟线深度选择是否正确？
+□ FSM:     default 是否安全跳转 IDLE？编码与状态数是否匹配？
+□ 数据路径: Latency/Width/Throughput 是否注释？位宽缩减是否用 Sat+Round？
+□ 门限回归: 本次改动是否使 WNS 恶化 &gt;20ps？是否触碰 frozen_scope？
+            （如可量化，对照 ppa-report.json 的 Δ_wns / gating_efficiency_pct）
+□ 实例化:  是否有多余运算单元可共享？</code></pre>
+<hr>
+<h3 id="8-量化门限速查审查优化判定用">8. 量化门限速查（审查/优化判定用）</h3>
+<table><thead><tr><th>指标</th><th>门限</th><th>动作</th></tr></thead><tbody><tr><td>关键路径组合深度</td><td>&gt; 15~20 级门</td><td>拆分/流水线 <code>[写]</code></td></tr><tr><td>logic levels @100MHz</td><td>&gt; 12</td><td>retiming <code>[审]</code></td></tr><tr><td>if-else/case 链</td><td>&gt; 8 级</td><td>优先编码器/平衡 MUX <code>[写]</code></td></tr><tr><td>WNS 恶化</td><td>&gt; 20 ps (Δ_wns &lt; −0.02 ns)</td><td>拒绝/回滚 <code>[审]</code></td></tr><tr><td>clock gating efficiency</td><td>&lt; 80% (目标 90%+)</td><td>补 enable 条件 <code>[审]</code></td></tr><tr><td>乘除器 idle cycles</td><td>&gt; 50%</td><td>operand isolation <code>[审]</code></td></tr><tr><td>FIFO 深度</td><td>&gt; 64</td><td>用 SRAM <code>[写]</code></td></tr><tr><td>寄存器阵列</td><td>&gt; 256-bit</td><td>评估 SRAM <code>[写]</code></td></tr><tr><td>延迟线深度</td><td>&gt; 16</td><td>SRAM + 地址管理 <code>[写]</code></td></tr><tr><td>大位宽加法器隔离阈值</td><td>&gt; 32-bit</td><td>空闲隔离输入 <code>[写]</code></td></tr><tr><td>加权 Δ 收敛带</td><td>&lt; 2.0% (连续 3 次)</td><td>视为收敛 <code>[审]</code></td></tr><tr><td>早平台带</td><td>&lt; 1.0% (iter 1-2)</td><td>升级用户 <code>[审]</code></td></tr><tr><td>默认权重</td><td>timing 0.7 / power 0.2 / area 0.1</td><td>加权决策 <code>[门限]</code></td></tr></tbody></table>
+<hr>
+<h3 id="9-拒绝集reject-set审查与优化共用">9. 拒绝集（Reject Set，审查与优化共用）</h3>
+<p>以下任一触发 → 拒绝该改动 / 要求返工：</p>
+<ul><li>使 WNS 恶化超过 20 ps</li><li>产生推断锁存器（inferred latch）</li><li>触碰 <code>frozen_scope</code>（<code>rtl/common/<strong></code>、<code>rtl/pkg/</strong></code>、<code>rtl/intf/**</code>）</li><li>等价性检查 FAIL / smoke 回归 FAIL / timing 回归 &gt; 20 ps</li></ul>
+<hr>
+<h3 id="10-输出与告知规范">10. 输出与告知规范</h3>
+<ul><li>关键信号旁注释位宽与用途。<code>[写]</code></li><li>数据路径注释延迟 <code>// N-cycle latency</code>。<code>[写]</code></li><li>CDC 路径注释同步方案 <code>// CDC: clk_a → clk_b, 2-FF sync</code>。<code>[写]</code></li><li>发现 PPA 可优化点时主动告知（如&quot;此乘法器与 XX 模块功能相同，可共享&quot;）。<code>[审]</code></li></ul>
+<hr>
+<h3 id="来源映射">来源映射</h3>
+<table><thead><tr><th>本指南章节</th><th>来源</th></tr></thead><tbody><tr><td>§0 总原则 1-3、§1-6、§7、§10</td><td><code>feedback_ppa_rules.md</code>（定性规范 + 审查清单）</td></tr><tr><td>§0 总原则 3-4、§1.1 门限、§2.1 门限、§2.2 门限、§3.1 门限、§8 量化门限、§9 拒绝集</td><td><code>ppa-optimizer-dc-policy/SKILL.md</code>（timing-first 启发式 + 权重 + 收敛 + Reject Set）</td></tr></tbody></table>
+</body>
+</html>
